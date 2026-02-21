@@ -1,9 +1,9 @@
 package object
 
+import "base:intrinsics"
 import "core:bytes"
 import "core:fmt"
 import "core:hash"
-import "core:intrinsics"
 import "core:strings"
 
 import "../ast"

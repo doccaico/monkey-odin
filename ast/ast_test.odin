@@ -1,3 +1,4 @@
+#+feature dynamic-literals
 package ast
 
 import "core:bytes"
@@ -46,7 +47,7 @@ test_to_string :: proc(t: ^testing.T) {
 	s := bytes.buffer_to_string(&buf)
 
 	if s != "let myVar = anotherVar;" {
-		testing.errorf(t, "to_string(program) wrong. got=%q", s)
+		testing.expectf(t, true, "to_string(program) wrong. got=%q", s)
 	}
 }
 

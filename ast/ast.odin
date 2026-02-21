@@ -1,9 +1,7 @@
 package ast
 
+import "base:intrinsics"
 import "core:bytes"
-import "core:fmt"
-import "core:intrinsics"
-import "core:mem"
 import "core:strings"
 
 import "../lexer"
@@ -654,7 +652,7 @@ call_expr_to_string :: proc(e: ^Call_Expr) -> bytes.Buffer {
 
 	bufs: [dynamic]bytes.Buffer
 	defer {
-		for buf in &bufs {
+		for &buf in &bufs {
 			bytes.buffer_destroy(&buf)
 		}
 		delete(bufs)
@@ -672,7 +670,7 @@ call_expr_to_string :: proc(e: ^Call_Expr) -> bytes.Buffer {
 
 	string_array: [dynamic]string
 	defer delete(string_array)
-	for b in &bufs {
+	for &b in &bufs {
 		append(&string_array, bytes.buffer_to_string(&b))
 	}
 	s := strings.join(string_array[:], ", ")
@@ -697,7 +695,7 @@ array_literal_to_string :: proc(e: ^Array_Literal) -> bytes.Buffer {
 
 	bufs: [dynamic]bytes.Buffer
 	defer {
-		for buf in &bufs {
+		for &buf in &bufs {
 			bytes.buffer_destroy(&buf)
 		}
 		delete(bufs)
@@ -711,7 +709,7 @@ array_literal_to_string :: proc(e: ^Array_Literal) -> bytes.Buffer {
 
 	string_array: [dynamic]string
 	defer delete(string_array)
-	for b in &bufs {
+	for &b in &bufs {
 		append(&string_array, bytes.buffer_to_string(&b))
 	}
 	s := strings.join(string_array[:], ", ")

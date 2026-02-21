@@ -195,7 +195,7 @@ delete_eval :: proc() {
 	}
 	delete(env_array)
 
-	for buffer in &object.buffer_array {
+	for &buffer in &object.buffer_array {
 		bytes.buffer_destroy(&buffer)
 	}
 	delete(object.buffer_array)

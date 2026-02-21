@@ -1,3 +1,4 @@
+#+feature dynamic-literals global-context
 package evaluator
 
 import "core:fmt"
@@ -6,7 +7,9 @@ import "../evaluator"
 import "../object"
 
 allocated_array: [dynamic][dynamic]^object.Object
+
 builtins := init_builtin_functions()
+
 
 init_builtin_functions :: proc() -> map[string]^object.Builtin {
 	bfs := map[string]object.BuiltinFunction {

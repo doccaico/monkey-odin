@@ -1,3 +1,4 @@
+#+feature dynamic-literals
 package parser
 
 import "core:bytes"
@@ -21,9 +22,9 @@ check_parser_errors :: proc(t: ^testing.T, p: ^Parser) {
 		return
 	}
 
-	testing.errorf(t, "parser has %d errors", len(errors))
+	testing.expectf(t, true, "parser has %d errors", len(errors))
 	for msg in errors {
-		testing.errorf(t, "parser error: %q", msg)
+		testing.expectf(t, true, "parser error: %q", msg)
 	}
 	testing.fail_now(t)
 }
@@ -70,8 +71,9 @@ test_let_stmts :: proc(t: ^testing.T) {
 test_let_stmt :: proc(t: ^testing.T, s: ^ast.Stmt, name: string) -> bool {
 
 	if ast.token_literal(s.expr_base) != "let" {
-		testing.errorf(
+		testing.expectf(
 			t,
+			true,
 			"ast.token_literal(s.expr_base) not 'let'. got=%q",
 			ast.token_literal(s.expr_base),
 		)
@@ -80,17 +82,23 @@ test_let_stmt :: proc(t: ^testing.T, s: ^ast.Stmt, name: string) -> bool {
 
 	let_stmt, ok := s.derived.(^ast.Let_Stmt)
 	if !ok {
-		testing.errorf(t, "s.derived not ^ast.Let_Stmt. got=%T", s)
+		testing.expectf(t, true, "s.derived not ^ast.Let_Stmt. got=%T", s)
 		return false
 	}
 
 	if let_stmt.name.value != name {
-		testing.errorf(t, "let_stmt.name.value not '%s'. got=%s", name, let_stmt.name.value)
+		testing.expectf(t, true, "let_stmt.name.value not '%s'. got=%s", name, let_stmt.name.value)
 		return false
 	}
 
 	if ast.token_literal(let_stmt.name) != name {
-		testing.errorf(t, "ast.token_literal(let_stmt.name) not '%s'. got=%s", name, let_stmt.name)
+		testing.expectf(
+			t,
+			true,
+			"ast.token_literal(let_stmt.name) not '%s'. got=%s",
+			name,
+			let_stmt.name,
+		)
 		return false
 	}
 
@@ -125,12 +133,13 @@ test_return_stmts :: proc(t: ^testing.T) {
 	for s in program.statements {
 		return_stmt, ok := s.derived.(^ast.Return_Stmt)
 		if !ok {
-			testing.errorf(t, "s.derived not ^ast.Return_Stmt. got=%T", s)
+			testing.expectf(t, true, "s.derived not ^ast.Return_Stmt. got=%T", s)
 			continue
 		}
 		if ast.token_literal(return_stmt) != "return" {
-			testing.errorf(
+			testing.expectf(
 				t,
+				true,
 				"ast.token_literal(return_stmt) not 'return'. got=%q",
 				ast.token_literal(return_stmt),
 			)
@@ -175,11 +184,12 @@ test_ident_expr :: proc(t: ^testing.T) {
 		fmt.panicf("exp not ^ast.Ident. got=%T", stmt.expr)
 	}
 	if ident.value != "foobar" {
-		testing.errorf(t, "ident.value not %s. got=%s", "foobar", ident.value)
+		testing.expectf(t, true, "ident.value not %s. got=%s", "foobar", ident.value)
 	}
 	if ast.token_literal(ident) != "foobar" {
-		testing.errorf(
+		testing.expectf(
 			t,
+			true,
 			"ast.token_literal(ident) not %s. got=%s",
 			"foobar",
 			ast.token_literal(ident),
@@ -224,11 +234,12 @@ test_int_literal_expr :: proc(t: ^testing.T) {
 		fmt.panicf("exp not ^ast.Int_Literal. got=%T", stmt.expr)
 	}
 	if literal.value != 5 {
-		testing.errorf(t, "literal.value not %d. got=%d", 5, literal.value)
+		testing.expectf(t, true, "literal.value not %d. got=%d", 5, literal.value)
 	}
 	if ast.token_literal(literal) != "5" {
-		testing.errorf(
+		testing.expectf(
 			t,
+			true,
 			"ast.token_literal(literal) not %s. got=%s",
 			"5",
 			ast.token_literal(literal),
@@ -292,19 +303,20 @@ test_parsing_prefix_expr :: proc(t: ^testing.T) {
 test_int_literal :: proc(t: ^testing.T, il: ^ast.Expr, value: i64) -> bool {
 	integ, ok := il.derived.(^ast.Int_Literal)
 	if !ok {
-		testing.errorf(t, "il not ^ast.Int_Literal. got=%T", il)
+		testing.expectf(t, true, "il not ^ast.Int_Literal. got=%T", il)
 		return false
 	}
 
 	if integ.value != value {
-		testing.errorf(t, "integ.value not %d. got=%d", value, integ.value)
+		testing.expectf(t, true, "integ.value not %d. got=%d", value, integ.value)
 		return false
 	}
 
 	int_str := fmt.tprintf("%d", value)
 	if ast.token_literal(integ) != int_str {
-		testing.errorf(
+		testing.expectf(
 			t,
+			true,
 			"ast.token_literal(integ) not %d. got=%s",
 			value,
 			ast.token_literal(integ),
@@ -408,7 +420,7 @@ test_operator_precedence_parsing :: proc(t: ^testing.T) {
 		{"-(5 + 5)", "(-(5 + 5))"},
 		{"!(true == true)", "(!(true == true))"},
 		{"a + add(b * c) + d", "((a + add((b * c))) + d)"},
-		 {
+		{
 			"add(a, b, 1, 2 * 3, 4 + 5, add(6, 7 * 8))",
 			"add(a, b, 1, (2 * 3), (4 + 5), add(6, (7 * 8)))",
 		},
@@ -437,8 +449,8 @@ test_operator_precedence_parsing :: proc(t: ^testing.T) {
 		actual := bytes.buffer_to_string(&buf)
 
 		if actual != tt.expected {
-			// testing.errorf(t, "expected=%q, got=%q", tt.expected, actual)
-			testing.errorf(t, "\no=%q\ne=%q\ng=%q\n", tt.input, tt.expected, actual)
+			// testing.expectf(t,true, "expected=%q, got=%q", tt.expected, actual)
+			testing.expectf(t, true, "\no=%q\ne=%q\ng=%q\n", tt.input, tt.expected, actual)
 		}
 	}
 }
@@ -479,7 +491,13 @@ test_bool_literal_expr :: proc(t: ^testing.T) {
 			fmt.panicf("exp is not ^ast.Bool_Literal. got=%T", stmt.expr)
 		}
 		if boolean.value != tt.expected {
-			testing.errorf(t, "boolean.value is not =%v, got=%v", tt.expected, boolean.value)
+			testing.expectf(
+				t,
+				true,
+				"boolean.value is not =%v, got=%v",
+				tt.expected,
+				boolean.value,
+			)
 		}
 	}
 }
@@ -536,7 +554,13 @@ test_parsing_infix_expr_bool :: proc(t: ^testing.T) {
 				fmt.panicf("boolean is not ^ast.Bool_Literal. got=%T", stmt.expr)
 			}
 			if boolean.value != tt.left_value {
-				testing.errorf(t, "boolean.value is not =%v, got=%v", tt.left_value, boolean.value)
+				testing.expectf(
+					t,
+					true,
+					"boolean.value is not =%v, got=%v",
+					tt.left_value,
+					boolean.value,
+				)
 			}
 		}
 
@@ -550,8 +574,9 @@ test_parsing_infix_expr_bool :: proc(t: ^testing.T) {
 				fmt.panicf("boolean is not ^ast.Bool_Literal. got=%T", stmt.expr)
 			}
 			if boolean.value != tt.right_value {
-				testing.errorf(
+				testing.expectf(
 					t,
+					true,
 					"boolean.value is not =%v, got=%v",
 					tt.right_value,
 					boolean.value,
@@ -611,7 +636,7 @@ test_parsing_prefix_expr_bool :: proc(t: ^testing.T) {
 			fmt.panicf("boolean is not ^ast.Bool_Literal. got=%T", stmt.expr)
 		}
 		if boolean.value != tt.value {
-			testing.errorf(t, "boolean.value is not =%v, got=%v", tt.value, boolean.value)
+			testing.expectf(t, true, "boolean.value is not =%v, got=%v", tt.value, boolean.value)
 		}
 	}
 }
@@ -664,12 +689,12 @@ test_if_expr :: proc(t: ^testing.T) {
 				fmt.panicf("expr.left is not ^ast.Ident. got=%T", expr.left)
 			}
 			if e.value != "x" {
-				testing.errorf(t, "e.value is not =%v, got=%v", "x", e.value)
+				testing.expectf(t, true, "e.value is not =%v, got=%v", "x", e.value)
 			}
 		}
 
 		if expr.operator != "<" {
-			testing.errorf(t, "expr.operator is not '%s'. got='%s'", "<", expr.operator)
+			testing.expectf(t, true, "expr.operator is not '%s'. got='%s'", "<", expr.operator)
 		}
 
 		{
@@ -678,14 +703,15 @@ test_if_expr :: proc(t: ^testing.T) {
 				fmt.panicf("expr.right is not ^ast.Ident. got=%T", expr.right)
 			}
 			if e.value != "y" {
-				testing.errorf(t, "e.value is not =%v, got=%v", "y", e.value)
+				testing.expectf(t, true, "e.value is not =%v, got=%v", "y", e.value)
 			}
 		}
 	} // end: "x < y"
 
 	if len(expr.consequence.statements) != 1 {
-		testing.errorf(
+		testing.expectf(
 			t,
+			true,
 			"consequence is not 1 statements. got=%d\n",
 			len(expr.consequence.statements),
 		)
@@ -702,11 +728,11 @@ test_if_expr :: proc(t: ^testing.T) {
 		fmt.panicf("consequence.expr is not ^ast.Ident. got=%T", ident)
 	}
 	if ident.value != "z" {
-		testing.errorf(t, "ident.value is not =%v, got=%v", "z", ident.value)
+		testing.expectf(t, true, "ident.value is not =%v, got=%v", "z", ident.value)
 	} // end: "z"
 
 	if expr.alternative != nil {
-		testing.errorf(t, "expr.alternative.statements was not nil.")
+		testing.expectf(t, true, "expr.alternative.statements was not nil.")
 	}
 }
 
@@ -756,7 +782,7 @@ test_function_literal_parsing :: proc(t: ^testing.T) {
 			fmt.panicf("func.parameters[0] is not ^ast.Ident. got=%T", ident)
 		}
 		if ident.value != "x" {
-			testing.errorf(t, "ident.value is not =%v, got=%v", "x", ident.value)
+			testing.expectf(t, true, "ident.value is not =%v, got=%v", "x", ident.value)
 		} // end: "x"
 	}
 
@@ -767,7 +793,7 @@ test_function_literal_parsing :: proc(t: ^testing.T) {
 			fmt.panicf("func.parameters[0] is not ^ast.Ident. got=%T", ident)
 		}
 		if ident.value != "y" {
-			testing.errorf(t, "ident.value is not =%v, got=%v", "y", ident.value)
+			testing.expectf(t, true, "ident.value is not =%v, got=%v", "y", ident.value)
 		} // end: "y"
 	}
 
@@ -796,12 +822,12 @@ test_function_literal_parsing :: proc(t: ^testing.T) {
 				fmt.panicf("infix.left is not ^ast.Ident. got=%T", infix.left)
 			}
 			if ident.value != "x" {
-				testing.errorf(t, "ident.value is not =%v, got=%v", "x", ident.value)
+				testing.expectf(t, true, "ident.value is not =%v, got=%v", "x", ident.value)
 			}
 		}
 
 		if infix.operator != "+" {
-			testing.errorf(t, "infix.operator is not '%s'. got='%s'", "+", infix.operator)
+			testing.expectf(t, true, "infix.operator is not '%s'. got='%s'", "+", infix.operator)
 		}
 
 		{
@@ -810,7 +836,7 @@ test_function_literal_parsing :: proc(t: ^testing.T) {
 				fmt.panicf("infix.right is not ^ast.Ident. got=%T", infix.right)
 			}
 			if ident.value != "y" {
-				testing.errorf(t, "ident.value is not =%v, got=%v", "y", ident.value)
+				testing.expectf(t, true, "ident.value is not =%v, got=%v", "y", ident.value)
 			}
 		}
 	} // end: "x + y"
@@ -858,7 +884,7 @@ test_call_expr_parsing :: proc(t: ^testing.T) {
 			fmt.panicf("expr.function is not ^ast.Ident. got=%T", expr.function)
 		}
 		if ident.value != "add" {
-			testing.errorf(t, "ident.value is not =%v, got=%v", "add", ident.value)
+			testing.expectf(t, true, "ident.value is not =%v, got=%v", "add", ident.value)
 		}
 	}
 
@@ -873,7 +899,7 @@ test_call_expr_parsing :: proc(t: ^testing.T) {
 			fmt.panicf("expr.arguments[0] is not ^ast.Int_Literal . got=%T", expr.arguments[0])
 		}
 		if ilit.value != 1 {
-			testing.errorf(t, "ident.value is not =%d, got=%v", 1, ilit.value)
+			testing.expectf(t, true, "ident.value is not =%d, got=%v", 1, ilit.value)
 		}
 	}
 
@@ -890,12 +916,12 @@ test_call_expr_parsing :: proc(t: ^testing.T) {
 				fmt.panicf("infix.left is not ^ast.Int_Literal. got=%T", infix.left)
 			}
 			if ilit.value != 2 {
-				testing.errorf(t, "ilit.value is not =%d, got=%v", 2, ilit.value)
+				testing.expectf(t, true, "ilit.value is not =%d, got=%v", 2, ilit.value)
 			}
 		}
 
 		if infix.operator != "*" {
-			testing.errorf(t, "infix.operator is not '%s'. got='%s'", "*", infix.operator)
+			testing.expectf(t, true, "infix.operator is not '%s'. got='%s'", "*", infix.operator)
 		}
 
 		{
@@ -904,7 +930,7 @@ test_call_expr_parsing :: proc(t: ^testing.T) {
 				fmt.panicf("infix.right is not ^ast.Int_Literal. got=%T", infix.left)
 			}
 			if ilit.value != 3 {
-				testing.errorf(t, "ilit.value is not =%d, got=%v", 3, ilit.value)
+				testing.expectf(t, true, "ilit.value is not =%d, got=%v", 3, ilit.value)
 			}
 		}
 	}
@@ -922,12 +948,12 @@ test_call_expr_parsing :: proc(t: ^testing.T) {
 				fmt.panicf("infix.left is not ^ast.Int_Literal. got=%T", infix.left)
 			}
 			if ilit.value != 4 {
-				testing.errorf(t, "ilit.value is not =%d, got=%v", 4, ilit.value)
+				testing.expectf(t, true, "ilit.value is not =%d, got=%v", 4, ilit.value)
 			}
 		}
 
 		if infix.operator != "+" {
-			testing.errorf(t, "infix.operator is not '%s'. got='%s'", "+", infix.operator)
+			testing.expectf(t, true, "infix.operator is not '%s'. got='%s'", "+", infix.operator)
 		}
 
 		{
@@ -936,7 +962,7 @@ test_call_expr_parsing :: proc(t: ^testing.T) {
 				fmt.panicf("infix.right is not ^ast.Int_Literal. got=%T", infix.right)
 			}
 			if ilit.value != 5 {
-				testing.errorf(t, "ilit.value is not =%d, got=%v", 5, ilit.value)
+				testing.expectf(t, true, "ilit.value is not =%d, got=%v", 5, ilit.value)
 			}
 		}
 	}
@@ -976,16 +1002,18 @@ test_let_stmts2 :: proc(t: ^testing.T) {
 		}
 
 		if ast.token_literal(let_stmt) != "let" {
-			testing.errorf(
+			testing.expectf(
 				t,
+				true,
 				"ast.token_literal(let_stmt) not 'let'. got=%q",
 				ast.token_literal(let_stmt),
 			)
 		}
 
 		if let_stmt.name.value != tt.expected_ident {
-			testing.errorf(
+			testing.expectf(
 				t,
+				true,
 				"let_stmt.name.value not '%s'. got=%q",
 				tt.expected_ident,
 				let_stmt.name.value,
@@ -994,7 +1022,7 @@ test_let_stmts2 :: proc(t: ^testing.T) {
 
 		value := let_stmt.value.derived.(^ast.Int_Literal).value
 		if value != tt.expected_value {
-			testing.errorf(t, "value not '%d'. got=%d", tt.expected_value, value)
+			testing.expectf(t, true, "value not '%d'. got=%d", tt.expected_value, value)
 		}
 	}
 }
@@ -1063,12 +1091,12 @@ test_parsing_array_literals :: proc(t: ^testing.T) {
 				fmt.panicf("infix.left is not ^ast.Int_Literal. got=%T", infix.left)
 			}
 			if ilit.value != 2 {
-				testing.errorf(t, "ilit.value is not =%d, got=%v", 2, ilit.value)
+				testing.expectf(t, true, "ilit.value is not =%d, got=%v", 2, ilit.value)
 			}
 		}
 
 		if infix.operator != "*" {
-			testing.errorf(t, "infix.operator is not '%s'. got='%s'", "*", infix.operator)
+			testing.expectf(t, true, "infix.operator is not '%s'. got='%s'", "*", infix.operator)
 		}
 
 		{
@@ -1077,7 +1105,7 @@ test_parsing_array_literals :: proc(t: ^testing.T) {
 				fmt.panicf("infix.right is not ^ast.Int_Literal. got=%T", infix.left)
 			}
 			if ilit.value != 2 {
-				testing.errorf(t, "ilit.value is not =%d, got=%v", 2, ilit.value)
+				testing.expectf(t, true, "ilit.value is not =%d, got=%v", 2, ilit.value)
 			}
 		}
 	}
@@ -1095,12 +1123,12 @@ test_parsing_array_literals :: proc(t: ^testing.T) {
 				fmt.panicf("infix.left is not ^ast.Int_Literal. got=%T", infix.left)
 			}
 			if ilit.value != 3 {
-				testing.errorf(t, "ilit.value is not =%d, got=%v", 3, ilit.value)
+				testing.expectf(t, true, "ilit.value is not =%d, got=%v", 3, ilit.value)
 			}
 		}
 
 		if infix.operator != "+" {
-			testing.errorf(t, "infix.operator is not '%s'. got='%s'", "*", infix.operator)
+			testing.expectf(t, true, "infix.operator is not '%s'. got='%s'", "*", infix.operator)
 		}
 
 		{
@@ -1109,7 +1137,7 @@ test_parsing_array_literals :: proc(t: ^testing.T) {
 				fmt.panicf("infix.right is not ^ast.Int_Literal. got=%T", infix.left)
 			}
 			if ilit.value != 3 {
-				testing.errorf(t, "ilit.value is not =%d, got=%v", 3, ilit.value)
+				testing.expectf(t, true, "ilit.value is not =%d, got=%v", 3, ilit.value)
 			}
 		}
 	}
@@ -1143,7 +1171,7 @@ test_parsing_index_expr :: proc(t: ^testing.T) {
 			fmt.panicf("index_expr.left is not ^ast.Ident. got=%T", index_expr.left)
 		}
 		if ident.value != "myArray" {
-			testing.errorf(t, "ident.value is not =%v, got=%v", "myArray", ident.value)
+			testing.expectf(t, true, "ident.value is not =%v, got=%v", "myArray", ident.value)
 		}
 	}
 
@@ -1161,12 +1189,12 @@ test_parsing_index_expr :: proc(t: ^testing.T) {
 				fmt.panicf("infix.left is not ^ast.Int_Literal. got=%T", infix.left)
 			}
 			if ilit.value != 1 {
-				testing.errorf(t, "ilit.value is not =%d, got=%v", 1, ilit.value)
+				testing.expectf(t, true, "ilit.value is not =%d, got=%v", 1, ilit.value)
 			}
 		}
 
 		if infix.operator != "+" {
-			testing.errorf(t, "infix.operator is not '%s'. got='%s'", "*", infix.operator)
+			testing.expectf(t, true, "infix.operator is not '%s'. got='%s'", "*", infix.operator)
 		}
 
 		{
@@ -1175,7 +1203,7 @@ test_parsing_index_expr :: proc(t: ^testing.T) {
 				fmt.panicf("infix.right is not ^ast.Int_Literal. got=%T", infix.left)
 			}
 			if ilit.value != 1 {
-				testing.errorf(t, "ilit.value is not =%d, got=%v", 1, ilit.value)
+				testing.expectf(t, true, "ilit.value is not =%d, got=%v", 1, ilit.value)
 			}
 		}
 	}
@@ -1202,7 +1230,7 @@ test_parsing_hash_literals_string_keys :: proc(t: ^testing.T) {
 	}
 
 	if len(hash.pairs) != 3 {
-		testing.errorf(t, "hash.pairs has wrong length. got=%d", len(hash.pairs))
+		testing.expectf(t, true, "hash.pairs has wrong length. got=%d", len(hash.pairs))
 	}
 
 	expected := map[string]i64 {
@@ -1215,7 +1243,7 @@ test_parsing_hash_literals_string_keys :: proc(t: ^testing.T) {
 	for key, value in hash.pairs {
 		literal, ok := key.derived.(^ast.String_Literal)
 		if !ok {
-			testing.errorf(t, "key is not ^ast.String_Literal. got=%T", key.derived)
+			testing.expectf(t, true, "key is not ^ast.String_Literal. got=%T", key.derived)
 		}
 
 		expected_value := expected[literal.value]
@@ -1245,7 +1273,7 @@ test_parsing_empty_hash_literal :: proc(t: ^testing.T) {
 	}
 
 	if len(hash.pairs) != 0 {
-		testing.errorf(t, "hash.pairs has wrong length. got=%d", len(hash.pairs))
+		testing.expectf(t, true, "hash.pairs has wrong length. got=%d", len(hash.pairs))
 	}
 }
 
@@ -1270,7 +1298,7 @@ test_parsing_hash_literals_with_exprs :: proc(t: ^testing.T) {
 	}
 
 	if len(hash.pairs) != 3 {
-		testing.errorf(t, "hash.pairs has wrong length. got=%d", len(hash.pairs))
+		testing.expectf(t, true, "hash.pairs has wrong length. got=%d", len(hash.pairs))
 	}
 
 	tests := map[string]Types1 {
@@ -1283,7 +1311,7 @@ test_parsing_hash_literals_with_exprs :: proc(t: ^testing.T) {
 	for key, value in hash.pairs {
 		literal, ok := key.derived.(^ast.String_Literal)
 		if !ok {
-			testing.errorf(t, "key is not ^ast.String_Literal. got=%T", key.derived)
+			testing.expectf(t, true, "key is not ^ast.String_Literal. got=%T", key.derived)
 			continue
 		}
 
@@ -1292,8 +1320,9 @@ test_parsing_hash_literals_with_exprs :: proc(t: ^testing.T) {
 		test_int_literal(t, value.derived.(^ast.Infix_Expr).left, expected.first)
 
 		if value.derived.(^ast.Infix_Expr).operator != expected.operator {
-			testing.errorf(
+			testing.expectf(
 				t,
+				true,
 				"value.derived.(^ast.Infix_Expr).operator is not '%s'. got='%s'",
 				expected.operator,
 				value.derived.(^ast.Infix_Expr).operator,

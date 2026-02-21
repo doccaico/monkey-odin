@@ -1,3 +1,4 @@
+#+feature dynamic-literals
 package parser
 
 import "core:fmt"

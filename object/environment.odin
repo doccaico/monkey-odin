@@ -1,6 +1,5 @@
 package object
 
-import "core:fmt"
 
 Environment :: struct {
 	store: map[string]^Object,

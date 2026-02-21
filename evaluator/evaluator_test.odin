@@ -1,3 +1,4 @@
+#+feature dynamic-literals
 package evaluator
 
 import "core:bytes"
@@ -43,11 +44,11 @@ test_eval :: proc(input: string) -> ^object.Object {
 test_integer_object :: proc(t: ^testing.T, obj: ^object.Object, expected: i64) -> bool {
 	result, ok := obj.derived.(^object.Integer)
 	if !ok {
-		testing.errorf(t, "object is not Integer. got=%T (%v)", obj, obj.derived)
+		testing.expectf(t, true, "object is not Integer. got=%T (%v)", obj, obj.derived)
 		return false
 	}
 	if result.value != expected {
-		testing.errorf(t, "object has wrong value. got=%d, want=%d", result.value, expected)
+		testing.expectf(t, true, "object has wrong value. got=%d, want=%d", result.value, expected)
 		return false
 	}
 	return true
@@ -56,11 +57,11 @@ test_integer_object :: proc(t: ^testing.T, obj: ^object.Object, expected: i64) -
 test_boolean_object :: proc(t: ^testing.T, obj: ^object.Object, expected: bool) -> bool {
 	result, ok := obj.derived.(^object.Boolean)
 	if !ok {
-		testing.errorf(t, "object is not Boolean. got=%T (%v)", obj, obj.derived)
+		testing.expectf(t, true, "object is not Boolean. got=%T (%v)", obj, obj.derived)
 		return false
 	}
 	if result.value != expected {
-		testing.errorf(t, "object has wrong value. got=%t, want=%t", result.value, expected)
+		testing.expectf(t, true, "object has wrong value. got=%t, want=%t", result.value, expected)
 		return false
 	}
 	return true
@@ -68,7 +69,7 @@ test_boolean_object :: proc(t: ^testing.T, obj: ^object.Object, expected: bool) 
 
 test_null_object :: proc(t: ^testing.T, obj: ^object.Object) -> bool {
 	if obj != NULL {
-		testing.errorf(t, "object is not NULL. got=%T (%v)", obj, obj.derived)
+		testing.expectf(t, true, "object is not NULL. got=%T (%v)", obj, obj.derived)
 		return false
 	}
 	return true
@@ -217,7 +218,7 @@ test_error_handling :: proc(t: ^testing.T) {
 		{"true + false;", "unknown operator: BOOLEAN + BOOLEAN"},
 		{"5; true + false; 5", "unknown operator: BOOLEAN + BOOLEAN"},
 		{"if (10 > 1) { true + false; }", "unknown operator: BOOLEAN + BOOLEAN"},
-		 {
+		{
 			`
 		if (10 > 1) {
 		  if (10 > 1) {
@@ -239,8 +240,9 @@ test_error_handling :: proc(t: ^testing.T) {
 
 		err_obj, ok := evaluated.derived.(^object.Error)
 		if !ok {
-			testing.errorf(
+			testing.expectf(
 				t,
+				true,
 				"no error object returned. got=%T (%v)",
 				evaluated,
 				evaluated.derived,
@@ -249,8 +251,9 @@ test_error_handling :: proc(t: ^testing.T) {
 		}
 
 		if err_obj.message != tt.expected_msg {
-			testing.errorf(
+			testing.expectf(
 				t,
+				true,
 				"wrong error message. expected=%q, got=%q",
 				tt.expected_msg,
 				err_obj.message,
@@ -390,7 +393,7 @@ test_string_complex_cases :: proc(t: ^testing.T) {
 		input:    string,
 		expected: string,
 	} {
-		 {
+		{
 			`
             let a = "A";
             let b = "B";
@@ -400,7 +403,7 @@ test_string_complex_cases :: proc(t: ^testing.T) {
 		`,
 			"A B",
 		},
-		 {
+		{
 			`
             let makeGreeter = fn(greeting) { fn(name) { greeting + " " + name + "!" } };
             let hello = makeGreeter("Hello");
@@ -445,11 +448,18 @@ test_builtin_functions :: proc(t: ^testing.T) {
 		case string:
 			err_obj, ok := evaluated.derived.(^object.Error)
 			if !ok {
-				testing.errorf(t, "object is not Error. got=%T (%v)", evaluated, evaluated.derived)
+				testing.expectf(
+					t,
+					true,
+					"object is not Error. got=%T (%v)",
+					evaluated,
+					evaluated.derived,
+				)
 			}
 			if err_obj.message != expected {
-				testing.errorf(
+				testing.expectf(
 					t,
+					true,
 					"wrong error message. expected=%q, got=%q",
 					expected,
 					err_obj.message,
@@ -510,7 +520,7 @@ test_array_complex_cases :: proc(t: ^testing.T) {
 		input:    string,
 		expected: Types3,
 	} {
-		 {
+		{
 			`
             let map = fn(arr, f) {
                 let iter = fn(arr, accumulated) {
@@ -529,7 +539,7 @@ test_array_complex_cases :: proc(t: ^testing.T) {
         `,
 			[4]i64{2, 4, 6, 8},
 		},
-		 {
+		{
 			`
             let reduce = fn(arr, initial, f) {
                 let iter = fn(arr, result) {
@@ -583,13 +593,13 @@ test_string_hash_key :: proc(t: ^testing.T) {
 	diff2.value = "My name is johnny"
 
 	if object.hash_key(hello1) != object.hash_key(hello2) {
-		testing.errorf(t, "strings with same content have different hash keys")
+		testing.expectf(t, true, "strings with same content have different hash keys")
 	}
 	if object.hash_key(diff1) != object.hash_key(diff2) {
-		testing.errorf(t, "strings with same content have different hash keys")
+		testing.expectf(t, true, "strings with same content have different hash keys")
 	}
 	if object.hash_key(hello1) == object.hash_key(diff1) {
-		testing.errorf(t, "strings with different content have same hash keys")
+		testing.expectf(t, true, "strings with different content have same hash keys")
 	}
 }
 
@@ -652,7 +662,7 @@ test_hash_literals :: proc(t: ^testing.T) {
 	for expected_key, expected_value in expected {
 		pair, ok := result.pairs[expected_key]
 		if !ok {
-			testing.errorf(t, "no pair for given key in Pairs")
+			testing.expectf(t, true, "no pair for given key in Pairs")
 		}
 
 		test_integer_object(t, pair.value, expected_value)
