@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+version: '3'
+
+tasks:
+  run:
+    cmds:
+      - task: run:debug
+  run:debug:
+    cmds:
+      -  odin run . -debug
+  run:release:
+    cmds:
+      - odin run . -o:speed
+  build:
+    cmds:
+      - task: build:debug
+  build:debug:
+    cmds:
+      - odin build . -debug
+  build:release:
+    cmds:
+      - odin build . -o:speed
+  test:
+    desc: Test all packages.
+    cmds:
+      - task: test:lexer
+      - task: test:parser
+      - task: test:ast
+      - task: test:evaluator
+  test:lexer:
+    desc:
+    cmds:
+      - odin test lexer -debug
+  test:parser:
+    desc:
+    cmds:
+      - odin test parser -debug
+  test:ast:
+    desc:
+    cmds:
+      - odin test ast -debug
+  test:evaluator:
+    desc:
+    cmds:
+      - odin test evaluator -debug
