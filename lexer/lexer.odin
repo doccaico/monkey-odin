@@ -1,6 +1,6 @@
+#+feature dynamic-literals
 package lexer
 
-import "core:fmt"
 
 ILLEGAL :: "ILLEGAL"
 EOF :: "EOF"
